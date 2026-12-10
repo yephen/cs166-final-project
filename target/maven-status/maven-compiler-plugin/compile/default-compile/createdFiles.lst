@@ -1,0 +1,6 @@
+db\ConnectionTest.class
+db\DatabaseConnection.class
+db\DashboardDAO.class
+Main.class
+gui\MainFrame.class
+gui\DashboardPanel.class
