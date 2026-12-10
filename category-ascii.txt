@@ -1,8 +1,0 @@
-Groceries
-Rent
-Salary
-Utilities
-Entertainment
-Transport
-Dining Out
-Other

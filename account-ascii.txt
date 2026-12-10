@@ -1,6 +1,0 @@
-10|checking|1500.00|1
-11|savings|4000.00|1
-20|checking|800.00|2
-30|credit|-250.75|3
-31|checking|0.00|3
-40|checking|12000.50|4
