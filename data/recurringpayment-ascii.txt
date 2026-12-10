@@ -3,3 +3,35 @@
 102|3|30|Entertainment|1|15.99
 103|4|40|Rent|24|1800.00
 104|2|20|Transport|3|45.00
+200|5|50|Rent|9|65.00
+201|5|51|Entertainment|10|82.00
+202|6|52|Entertainment|11|99.00
+203|6|53|Dining Out|12|116.00
+204|7|54|Dining Out|1|133.00
+205|7|55|Insurance|2|150.00
+206|8|56|Insurance|3|167.00
+207|8|57|Shopping|4|184.00
+208|9|58|Shopping|5|201.00
+209|9|59|Rent|6|218.00
+210|10|60|Rent|7|235.00
+211|10|61|Entertainment|8|252.00
+212|11|62|Entertainment|9|29.00
+213|11|63|Dining Out|10|46.00
+214|12|64|Dining Out|11|63.00
+215|12|65|Insurance|12|80.00
+216|13|66|Insurance|1|97.00
+217|13|67|Shopping|2|114.00
+218|14|68|Shopping|3|131.00
+219|14|69|Rent|4|148.00
+220|15|70|Rent|5|165.00
+221|15|71|Entertainment|6|182.00
+222|16|72|Entertainment|7|199.00
+223|16|73|Dining Out|8|216.00
+224|17|74|Dining Out|9|233.00
+225|17|75|Insurance|10|250.00
+226|18|76|Insurance|11|27.00
+227|18|77|Shopping|12|44.00
+228|19|78|Shopping|1|61.00
+229|19|79|Rent|2|78.00
+230|20|80|Rent|3|95.00
+231|20|81|Entertainment|4|112.00
