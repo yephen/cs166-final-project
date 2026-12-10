@@ -6,3 +6,10 @@ Entertainment
 Transport
 Dining Out
 Other
+Education
+Insurance
+Healthcare
+Shopping
+Travel
+Subscriptions
+Gifts
