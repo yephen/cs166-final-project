@@ -2,6 +2,9 @@ package gui;
 
 import javax.swing.*;
 import java.awt.*;
+import db.UserDAO;
+import models.User;
+import java.sql.SQLException;
 
 public class MainFrame extends JFrame {
 
@@ -27,6 +30,34 @@ public class MainFrame extends JFrame {
         sidebar.add(Box.createVerticalStrut(20));
 
         add(sidebar, BorderLayout.WEST);
+        JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        userPanel.setBackground(new Color(245, 246, 248));
+        userPanel.setBorder(
+        BorderFactory.createEmptyBorder(5, 10, 5, 25)
+        );
+
+        JLabel userLabel = new JLabel("Select User:");
+        JComboBox<User> userComboBox = new JComboBox<>();
+
+        userComboBox.setPreferredSize(new Dimension(180, 30));
+
+        userPanel.add(userLabel);
+        userPanel.add(userComboBox);
+
+        UserDAO userDAO = new UserDAO();
+
+    try {
+        for (User user : userDAO.getAllUsers()) {
+            userComboBox.addItem(user);
+        }
+        } catch (SQLException e) {
+        JOptionPane.showMessageDialog(
+        this,
+        "Unable to load users: " + e.getMessage(),
+        "Database Error",
+        JOptionPane.ERROR_MESSAGE
+        );
+        }
         JButton dashboardButton = new JButton("Dashboard");
         JButton accountsButton = new JButton("Accounts");
         JButton transactionsButton = new JButton("Transactions");
@@ -52,71 +83,90 @@ public class MainFrame extends JFrame {
         CardLayout cardLayout = new CardLayout();
         JPanel contentPanel = new JPanel(cardLayout);
 
-        add(contentPanel, BorderLayout.CENTER);
+        JPanel mainContent = new JPanel(new BorderLayout());
 
-        DashboardPanel dashboardPanel = new DashboardPanel();
+        mainContent.add(userPanel, BorderLayout.NORTH);
+        mainContent.add(contentPanel, BorderLayout.CENTER);
 
-        contentPanel.add(dashboardPanel, "Dashboard");
-        dashboardButton.addActionListener(e ->
-        cardLayout.show(contentPanel, "Dashboard"));
+        add(mainContent, BorderLayout.CENTER);
 
-        JPanel accountsPanel = new JPanel(new BorderLayout());
-        stylePanel(accountsPanel);
+        // Initialize all panels
+DashboardPanel dashboardPanel = new DashboardPanel();
+AccountsPanel accountsPanel = new AccountsPanel();
+TransactionsPanel transactionsPanel = new TransactionsPanel();
+CategoriesPanel categoriesPanel = new CategoriesPanel();
+RecurringPaymentsPanel recurringPanel = new RecurringPaymentsPanel();
+ReportsPanel reportsPanel = new ReportsPanel();
 
-        JLabel accountsTitle = new JLabel("Accounts");
-        accountsTitle.setFont(new Font("SansSerif", Font.BOLD, 26));
+// Register panels with CardLayout
+contentPanel.add(dashboardPanel, "Dashboard");
+contentPanel.add(accountsPanel, "Accounts");
+contentPanel.add(transactionsPanel, "Transactions");
+contentPanel.add(categoriesPanel, "Categories");
+contentPanel.add(recurringPanel, "Recurring Payments");
+contentPanel.add(reportsPanel, "Reports");
 
-        accountsPanel.add(accountsTitle, BorderLayout.NORTH);
+// Sidebar navigation
+dashboardButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Dashboard")
+);
 
-        contentPanel.add(accountsPanel, "Accounts");
-        accountsButton.addActionListener(e ->cardLayout.show(contentPanel, "Accounts"));
+accountsButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Accounts")
+);
 
-        JPanel transactionsPanel = new JPanel(new BorderLayout());
-        stylePanel(transactionsPanel);
-        JLabel transactionsTitle = new JLabel("Transactions");
-        transactionsTitle.setFont(new Font("SansSerif", Font.BOLD, 26));
+transactionsButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Transactions")
+);
 
-        transactionsPanel.add(transactionsTitle, BorderLayout.NORTH);
+categoriesButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Categories")
+);
 
-        contentPanel.add(transactionsPanel, "Transactions");
-        transactionsButton.addActionListener(e ->cardLayout.show(contentPanel, "Transactions"));
-        
-        JPanel categoriesPanel = new JPanel(new BorderLayout());
-        stylePanel(categoriesPanel);
+recurringButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Recurring Payments")
+);
 
-        JLabel categoriesTitle = new JLabel("Categories");
-        categoriesTitle.setFont(new Font("SansSerif", Font.BOLD, 26));
+reportsButton.addActionListener(e ->
+    cardLayout.show(contentPanel, "Reports")
+);
 
-        categoriesPanel.add(categoriesTitle, BorderLayout.NORTH);
+// Refresh panels when selected user changes
+userComboBox.addActionListener(e -> {
 
-        contentPanel.add(categoriesPanel, "Categories");
-        categoriesButton.addActionListener(e ->cardLayout.show(contentPanel, "Categories"));
-        
-        JPanel recurringPanel = new JPanel(new BorderLayout());
-        stylePanel(recurringPanel);
+    User selectedUser = (User) userComboBox.getSelectedItem();
 
-        JLabel recurringTitle = new JLabel("Recurring Payments");
-        recurringTitle.setFont(new Font("SansSerif", Font.BOLD, 26));
+    if (selectedUser != null) {
 
-        recurringPanel.add(recurringTitle, BorderLayout.NORTH);
+        int userId = selectedUser.getId();
 
-        contentPanel.add(recurringPanel, "Recurring");
-        recurringButton.addActionListener(e ->cardLayout.show(contentPanel, "Recurring Payments"));
-        
+        dashboardPanel.refreshData(userId);
+        accountsPanel.refreshData(userId);
+        transactionsPanel.refreshData(userId);
+        recurringPanel.refreshData(userId);
+        reportsPanel.refreshData(userId);
+    }
+});
 
-        contentPanel.add(accountsPanel, "Accounts");
-        accountsButton.addActionListener(e ->cardLayout.show(contentPanel, "Accounts"));
-        
-        JPanel reportsPanel = new JPanel(new BorderLayout());
-        stylePanel(reportsPanel);
+// Load initial user data
+User initialUser = (User) userComboBox.getSelectedItem();
 
-        JLabel reportsTitle = new JLabel("Reports");
-        reportsTitle.setFont(new Font("SansSerif", Font.BOLD, 26));
+if (initialUser != null) {
 
-        reportsPanel.add(reportsTitle, BorderLayout.NORTH);
+    int userId = initialUser.getId();
 
-        contentPanel.add(reportsPanel, "Reports");
-        reportsButton.addActionListener(e ->cardLayout.show(contentPanel, "Reports"));
+    dashboardPanel.refreshData(userId);
+    accountsPanel.refreshData(userId);
+    transactionsPanel.refreshData(userId);
+    recurringPanel.refreshData(userId);
+    reportsPanel.refreshData(userId);
+}
+
+// Load shared categories
+categoriesPanel.refreshData();
+
+// Show dashboard on startup
+cardLayout.show(contentPanel, "Dashboard");
     }
 
     private void styleButton(JButton button) {
