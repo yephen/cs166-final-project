@@ -6,12 +6,21 @@ import db.DashboardDAO;
 import java.sql.SQLException;
 import java.math.BigDecimal;
 import javax.swing.table.DefaultTableModel;
+import org.jfree.chart.ChartFactory;
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.plot.PiePlot;
+import org.jfree.data.general.DefaultPieDataset;
+
+import java.math.BigDecimal;
+import java.util.Map;
 
 public class DashboardPanel extends JPanel {
     private final DashboardDAO dao = new DashboardDAO();
     private JPanel summaryPanel;
     private DefaultTableModel tableModel;
     private JTable transactionTable;
+    private DefaultPieDataset<String> categoryDataset;
 
 
     public DashboardPanel() {
@@ -63,7 +72,16 @@ JScrollPane scrollPane = new JScrollPane(transactionTable);
 
         recentPanel.add(tableContainer, BorderLayout.CENTER);
 
-        bodyPanel.add(recentPanel, BorderLayout.CENTER);
+        JPanel dashboardDetails = new JPanel(
+    new GridLayout(1, 2, 20, 0)
+);
+
+dashboardDetails.setOpaque(false);
+
+dashboardDetails.add(createCategoryChart());
+dashboardDetails.add(recentPanel);
+
+bodyPanel.add(dashboardDetails, BorderLayout.CENTER);
 
         add(bodyPanel, BorderLayout.CENTER);
     }
@@ -126,6 +144,7 @@ JScrollPane scrollPane = new JScrollPane(transactionTable);
     );
 
     // Refresh the GUI
+    refreshCategoryChart(userId);
     revalidate();
     repaint();
 }
@@ -152,4 +171,61 @@ JScrollPane scrollPane = new JScrollPane(transactionTable);
 
         return card;
     }
+
+    private ChartPanel createCategoryChart() {
+
+    categoryDataset = new DefaultPieDataset<>();
+
+    JFreeChart chart = ChartFactory.createPieChart(
+        "Transaction Amount by Category",
+        categoryDataset,
+        true,
+        true,
+        false
+    );
+
+    chart.setBackgroundPaint(Color.WHITE);
+
+    PiePlot<?> plot = (PiePlot<?>) chart.getPlot();
+
+    plot.setBackgroundPaint(Color.WHITE);
+    plot.setOutlineVisible(false);
+    plot.setShadowPaint(null);
+    plot.setNoDataMessage("No transactions available");
+
+    ChartPanel chartPanel = new ChartPanel(chart);
+
+    chartPanel.setPreferredSize(new Dimension(400, 300));
+    chartPanel.setMouseWheelEnabled(false);
+
+    return chartPanel;
+}
+
+private void refreshCategoryChart(int userId) {
+
+    categoryDataset.clear();
+
+    try {
+        Map<String, BigDecimal> totals =
+            dao.getCategoryTotals(userId);
+
+        for (Map.Entry<String, BigDecimal> entry
+                : totals.entrySet()) {
+
+            categoryDataset.setValue(
+                entry.getKey(),
+                entry.getValue()
+            );
+        }
+
+    } catch (SQLException e) {
+        JOptionPane.showMessageDialog(
+            this,
+            "Unable to load category totals: "
+                + e.getMessage(),
+            "Database Error",
+            JOptionPane.ERROR_MESSAGE
+        );
+    }
+}
 }

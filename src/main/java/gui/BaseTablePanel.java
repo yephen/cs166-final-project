@@ -9,6 +9,9 @@ public class BaseTablePanel extends JPanel {
 
     protected DefaultTableModel tableModel;
     protected JTable table;
+    protected JButton addButton;
+    protected JButton editButton;
+    protected JButton deleteButton;
 
     public BaseTablePanel(String title, String[] columns) {
 
@@ -35,6 +38,9 @@ public class BaseTablePanel extends JPanel {
     table.setFillsViewportHeight(false);
     table.getTableHeader().setReorderingAllowed(false);
 
+    table.setSelectionMode(
+    ListSelectionModel.SINGLE_SELECTION
+    );
     // Add scrollable table
     JScrollPane scrollPane = new JScrollPane(table);
 
@@ -48,6 +54,47 @@ tableContainer.setOpaque(false);
 tableContainer.add(scrollPane, BorderLayout.NORTH);
 
 add(tableContainer, BorderLayout.CENTER);
+}
+
+protected void enableCrudControls() {
+
+    // Initialize CRUD buttons
+    addButton = new JButton("Add");
+    editButton = new JButton("Edit");
+    deleteButton = new JButton("Delete");
+
+    // Create toolbar
+    JPanel toolbar = new JPanel(
+        new FlowLayout(FlowLayout.LEFT, 10, 0)
+    );
+
+    toolbar.setOpaque(false);
+
+    // Set button sizes
+    addButton.setPreferredSize(new Dimension(100, 35));
+    editButton.setPreferredSize(new Dimension(100, 35));
+    deleteButton.setPreferredSize(new Dimension(100, 35));
+
+    // Disable Edit and Delete until a row is selected
+    editButton.setEnabled(false);
+    deleteButton.setEnabled(false);
+
+    // Add buttons to toolbar
+    toolbar.add(addButton);
+    toolbar.add(editButton);
+    toolbar.add(deleteButton);
+
+    // Update button availability based on row selection
+    table.getSelectionModel().addListSelectionListener(e -> {
+
+        boolean hasSelection = table.getSelectedRow() != -1;
+
+        editButton.setEnabled(hasSelection);
+        deleteButton.setEnabled(hasSelection);
+    });
+
+    // Add toolbar to the bottom of the page
+    add(toolbar, BorderLayout.SOUTH);
 }
 
     protected void loadRows(List<Object[]> rows) {
@@ -76,4 +123,35 @@ add(tableContainer, BorderLayout.CENTER);
             JOptionPane.ERROR_MESSAGE
         );
     }
+
+    protected void showValidationError(String message) {
+    JOptionPane.showMessageDialog(
+        this,
+        message,
+        "Invalid Input",
+        JOptionPane.WARNING_MESSAGE
+    );
 }
+
+protected boolean confirmDelete(String message) {
+
+    int result = JOptionPane.showConfirmDialog(
+        this,
+        message,
+        "Confirm Deletion",
+        JOptionPane.YES_NO_OPTION,
+        JOptionPane.WARNING_MESSAGE
+    );
+
+    return result == JOptionPane.YES_OPTION;
+}
+
+protected void showSuccess(String message) {
+    JOptionPane.showMessageDialog(
+        this,
+        message,
+        "Success",
+        JOptionPane.INFORMATION_MESSAGE
+    );
+}
+}   

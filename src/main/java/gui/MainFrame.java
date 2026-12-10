@@ -132,6 +132,7 @@ reportsButton.addActionListener(e ->
 );
 
 // Refresh panels when selected user changes
+// Refresh panels when selected user changes
 userComboBox.addActionListener(e -> {
 
     User selectedUser = (User) userComboBox.getSelectedItem();
@@ -143,6 +144,7 @@ userComboBox.addActionListener(e -> {
         dashboardPanel.refreshData(userId);
         accountsPanel.refreshData(userId);
         transactionsPanel.refreshData(userId);
+        categoriesPanel.refreshData(userId);
         recurringPanel.refreshData(userId);
         reportsPanel.refreshData(userId);
     }
@@ -158,12 +160,10 @@ if (initialUser != null) {
     dashboardPanel.refreshData(userId);
     accountsPanel.refreshData(userId);
     transactionsPanel.refreshData(userId);
+    categoriesPanel.refreshData(userId);
     recurringPanel.refreshData(userId);
     reportsPanel.refreshData(userId);
 }
-
-// Load shared categories
-categoriesPanel.refreshData();
 
 // Show dashboard on startup
 cardLayout.show(contentPanel, "Dashboard");

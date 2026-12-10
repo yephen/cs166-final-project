@@ -7,6 +7,9 @@ import java.sql.SQLException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.math.BigDecimal;
 
 public class DashboardDAO {
 
@@ -96,5 +99,37 @@ public class DashboardDAO {
     }
 
     return transactions;
+}
+
+public Map<String, BigDecimal> getCategoryTotals(int userId)
+        throws SQLException {
+
+    Map<String, BigDecimal> totals = new LinkedHashMap<>();
+
+    String sql = """
+        SELECT categoryType, SUM(amount) AS total
+        FROM Transactions
+        WHERE userID = ?
+        GROUP BY categoryType
+        ORDER BY total DESC
+        """;
+
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+        stmt.setInt(1, userId);
+
+        try (ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                totals.put(
+                    rs.getString("categoryType"),
+                    rs.getBigDecimal("total")
+                );
+            }
+        }
+    }
+
+    return totals;
 }
 }
