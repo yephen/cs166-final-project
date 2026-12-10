@@ -1,34 +1,34 @@
 # Project Details
 
-## Domain and entities
+## Tables
 
-- **Users**: account owners.
-- **Account**: checking, savings, and credit accounts owned by users.
-- **Category**: transaction categories.
-- **RecurringPayment**: recurring payment definitions.
-- **Transactions**: one-off or recurring transactions.
+- `Users` stores the people who own accounts.
+- `Account` stores checking, savings, or credit accounts and their balances.
+- `Category` stores the transaction categories.
+- `RecurringPayment` stores payments that repeat.
+- `Transactions` stores the individual transactions.
 
-The composite key `(id, ownerID)` on `Account` ensures that a transaction or recurring payment belongs to an account owned by the recorded user.
+The account has a composite key made from `(id, ownerID)`. The recurring payment and transaction tables use it to check that the user really owns the account they are connected to.
 
-## Data files
+## Sample data
 
-The pipe-separated data files are loaded with `\copy`:
+The files in `Data` are pipe-separated and loaded with `\copy`:
 
-- `Data/users-ascii.txt`
-- `Data/category-ascii.txt`
-- `Data/account-ascii.txt`
-- `Data/recurringpayment-ascii.txt`
-- `Data/transactions-ascii.txt`
+- `users-ascii.txt`
+- `category-ascii.txt`
+- `account-ascii.txt`
+- `recurringpayment-ascii.txt`
+- `transactions-ascii.txt`
 
-The normal seed contains 20 users, 38 accounts, 37 recurring payments, and 575 transactions across multiple dates and categories. The transaction file allows an empty recurring payment ID for one-off transactions.
+The regular data has 20 users, 38 accounts, 37 recurring payments, and 575 transactions. Some transactions have no recurring payment ID because they are one-time transactions.
 
-The optional bulk script generates 100,000 additional transactions and is separate from the normal seed so standard setup remains small and predictable.
+The optional bulk script adds 100,000 more transactions. It is separate so it does not have to be run for normal setup.
 
-## Integrity constraints
+## Constraints
 
-The schema demonstrates primary and unique keys, `NOT NULL`, positive amount checks, foreign keys, and delete restrictions.
+The tables use primary keys, a unique key, `NOT NULL`, positive amount checks, and foreign keys. These help stop invalid rows from being added.
 
-This ownership violation should fail because account 10 belongs to user 1:
+For example, this transaction should fail because account 10 belongs to user 1, not user 2:
 
 ```sql
 INSERT INTO Transactions
@@ -37,18 +37,24 @@ VALUES
   (999999, 10, 2, 'Groceries', 25.00, '2026-12-08');
 ```
 
-## Useful report queries
+The other constraint examples are in `sql/05_integrity_demo.sql`. They test primary key, unique, missing value, CHECK, foreign key, too-long category, and delete-restriction errors. Each test is rolled back.
 
-1. Join users, accounts, and transactions for spending details.
-2. Aggregate total and average transaction amount by category.
-3. Use a subquery to find users above their account category average.
-4. Use relational division to find users with transactions in every required category.
-5. Rank accounts by transaction volume.
-6. Compare recurring and one-off transaction spending.
+## Report queries
 
-## Index performance analysis
+The six report queries are in `sql/05_report_queries.sql`:
 
-Created indexes include:
+1. Find the largest transaction in a month. This joins a transaction to its user, account, and category.
+2. Show transaction count, total, and average amount for each category.
+3. Find the category or categories with the most transactions. This uses a subquery to find the highest count.
+4. Find categories that were used in every account belonging to the selected user. This uses nested `NOT EXISTS`.
+5. Rank the user's accounts by how many transactions they have. Accounts with no transactions are included too.
+6. Find the month where the user had the largest total of transactions.
+
+The report file has a default user and month near the top. Q4 only returns categories if the user has at least one account.
+
+## Indexes
+
+The database creates these indexes:
 
 - `idx_transactions_account`
 - `idx_transactions_recurring`
@@ -57,7 +63,9 @@ Created indexes include:
 - `idx_transactions_date`
 - `idx_recurring_account`
 
-### Date-range account activity
+The date index can help when filtering transactions to a smaller date range. The category/date index can help with reports filtering on both of those columns.
+
+For example, the first test query groups transactions by account for one year:
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -67,9 +75,7 @@ WHERE date BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'
 GROUP BY accountID;
 ```
 
-`idx_transactions_date` should help when the date range is selective. A sequential scan may still win for a low-selectivity range.
-
-### Category/date report
+The second query looks at Groceries transactions after a certain date:
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
@@ -80,18 +86,4 @@ WHERE categoryType = 'Groceries'
 GROUP BY categoryType;
 ```
 
-`idx_transactions_category_date` supports filtering on category and date. Compare plans with:
-
-```sql
-ANALYZE;
--- Before:
-DROP INDEX idx_transactions_category_date;
-EXPLAIN (ANALYZE, BUFFERS);
-
--- After:
-CREATE INDEX idx_transactions_category_date
-  ON Transactions(categoryType, date);
-EXPLAIN (ANALYZE, BUFFERS);
-```
-
-Record actual and planning time, estimated versus actual rows, scan type, and buffers in `docs/explain_analyze_results.md`. Indexes add write, storage, and maintenance cost, and PostgreSQL may ignore an index when a sequential scan is cheaper.
+Compare the query plans before and after creating the indexes. The steps and a results template are in `docs/explain_analyze_results.md`. An index can make a query faster, but it takes extra space and needs to be updated when rows change. PostgreSQL might still use a sequential scan if that looks cheaper.

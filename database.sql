@@ -3,4 +3,5 @@
 \i sql/01_create_tables.sql
 \i sql/02_indexes.sql
 \i sql/03_seed_data.sql
+ANALYZE;
 \echo 'Normal seed complete.'

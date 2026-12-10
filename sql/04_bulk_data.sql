@@ -1,5 +1,8 @@
--- Optional performance dataset: creates 100,000 synthetic transactions.
+-- Optional performance dataset: replaces and creates 100,000 synthetic transactions.
 -- Run only after 03_seed_data.sql.
+DELETE FROM Transactions
+WHERE id BETWEEN 100001 AND 200000;
+
 INSERT INTO Transactions
     (id, accountID, userID, categoryType, recurringPaymentID, amount, date)
 SELECT
@@ -27,3 +30,10 @@ JOIN LATERAL (
     LIMIT 1
 ) AS c ON true
 ON CONFLICT (id) DO NOTHING;
+
+ANALYZE Transactions;
+
+\echo 'Bulk transaction rows in performance ID range:'
+SELECT COUNT(*)
+FROM Transactions
+WHERE id BETWEEN 100001 AND 200000;
