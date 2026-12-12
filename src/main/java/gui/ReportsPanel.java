@@ -4,6 +4,8 @@ import db.ReportDAO;
 import javax.swing.*;
 import java.awt.*;
 import java.sql.SQLException;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 public class ReportsPanel extends BaseTablePanel {
@@ -16,15 +18,17 @@ public class ReportsPanel extends BaseTablePanel {
         super("Reports", new String[]{"Results"});
 
         String[] reports = {
-            "Largest Transaction by Month",
-            "Highest Total Category",
+            "Largest Transaction in Month",
+            "Spending by Category",
             "Most Frequent Category",
-            "User Accounts",
-            "Most Active Account",
+            "Categories Used in Every Account",
+            "Account Transaction Ranking",
             "Highest Total Month"
         };
 
         reportComboBox = new JComboBox<>(reports);
+        JLabel monthLabel = new JLabel("Month (YYYY-MM):");
+        JTextField monthField = new JTextField("2026-11", 7);
 
         JButton runButton = new JButton("Run Report");
 
@@ -35,11 +39,22 @@ public class ReportsPanel extends BaseTablePanel {
         controls.setOpaque(false);
         controls.add(new JLabel("Select Report:"));
         controls.add(reportComboBox);
+        controls.add(monthLabel);
+        controls.add(monthField);
         controls.add(runButton);
 
         add(controls, BorderLayout.SOUTH);
 
-        runButton.addActionListener(e -> runReport());
+        Runnable updateMonthControls = () -> {
+            boolean monthReportSelected = reportComboBox.getSelectedIndex() == 0;
+            monthLabel.setVisible(monthReportSelected);
+            monthField.setVisible(monthReportSelected);
+            controls.revalidate();
+        };
+        reportComboBox.addActionListener(e -> updateMonthControls.run());
+        updateMonthControls.run();
+
+        runButton.addActionListener(e -> runReport(monthField.getText()));
     }
 
     public void refreshData(int userId) {
@@ -47,7 +62,7 @@ public class ReportsPanel extends BaseTablePanel {
         tableModel.setRowCount(0);
     }
 
-    private void runReport() {
+    private void runReport(String monthText) {
 
     if (currentUserId == -1) {
         JOptionPane.showMessageDialog(
@@ -62,25 +77,42 @@ public class ReportsPanel extends BaseTablePanel {
     try {
         List<Object[]> rows;
         String[] columns;
+        int reportIndex = reportComboBox.getSelectedIndex();
+        YearMonth reportMonth = null;
+        if (reportIndex == 0) {
+            try {
+                reportMonth = YearMonth.parse(monthText.trim());
+            } catch (DateTimeParseException e) {
+                showValidationError("Enter the month in YYYY-MM format.");
+                return;
+            }
+        }
 
-        switch (reportComboBox.getSelectedIndex()) {
+        switch (reportIndex) {
 
             case 0:
                 columns = new String[]{
-                    "Month",
-                    "Largest Transaction"
+                    "Transaction ID",
+                    "First Name",
+                    "Last Name",
+                    "Account ID",
+                    "Category",
+                    "Amount",
+                    "Date"
                 };
 
-                rows = dao.getLargestTransactionByMonth(currentUserId);
+                rows = dao.getLargestTransactionForMonth(currentUserId, reportMonth);
                 break;
 
             case 1:
                 columns = new String[]{
                     "Category",
-                    "Total Amount"
+                    "Transaction Count",
+                    "Total Amount",
+                    "Average Amount"
                 };
 
-                rows = dao.getHighestTotalCategory(currentUserId);
+                rows = dao.getCategorySpendingSummary(currentUserId);
                 break;
 
             case 2:
@@ -93,25 +125,20 @@ public class ReportsPanel extends BaseTablePanel {
                 break;
 
             case 3:
-                columns = new String[]{
-                    "First Name",
-                    "Last Name",
-                    "Account ID",
-                    "Account Type",
-                    "Balance"
-                };
+                columns = new String[]{"Category"};
 
-                rows = dao.getUserAccounts(currentUserId);
+                rows = dao.getCategoriesUsedInEveryAccount(currentUserId);
                 break;
 
             case 4:
                 columns = new String[]{
                     "Account ID",
                     "Account Type",
-                    "Transaction Count"
+                    "Transaction Count",
+                    "Rank"
                 };
 
-                rows = dao.getMostActiveAccount(currentUserId);
+                rows = dao.getAccountTransactionRanking(currentUserId);
                 break;
 
             case 5:

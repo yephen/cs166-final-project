@@ -1,80 +1,85 @@
 # CS 166 Personal Finance Database
 
-## About
+## Requirements
 
-This project is a database for keeping track of users, their accounts, and their transactions. It also has categories and recurring payments. The database is the main part of this project. The GUI is being worked on separately.
+- PostgreSQL 12 or later, with `psql` available in PowerShell
+- Java 17 or later
+- Maven 3.8 or later
 
-More information about the tables, reports, and indexes is in [Project Details](docs/project-details.md).
+## Set up PostgreSQL
 
-## Setup
-
-You need PostgreSQL 12 or later and `psql` installed. You also need a PostgreSQL role that can create tables and indexes.
-
-The database login should be set with local environment variables. Do not put the password in the project files.
-
-In PowerShell, from the project folder:
-
-```powershell
-$env:DB_USER = "cs166_user"
-$env:DB_PASS = "your-local-password"
-```
-
-If you are setting up the role and database for the first time, run these as a PostgreSQL administrator:
+Create a database role and database once, using a PostgreSQL administrator account. Replace the example password with a local password:
 
 ```powershell
 psql -U postgres -d postgres -c "CREATE ROLE cs166_user WITH LOGIN PASSWORD 'your-local-password';"
-psql -U postgres -d postgres -c "CREATE DATABASE myproject OWNER cs166_user;"
+psql -U postgres -d postgres -c "CREATE DATABASE personal_finance_db OWNER cs166_user;"
 ```
 
-If they already exist, update the password and database owner instead:
+If the role or database already exists, update it instead:
 
 ```powershell
 psql -U postgres -d postgres -c "ALTER ROLE cs166_user WITH LOGIN PASSWORD 'your-local-password';"
-psql -U postgres -d postgres -c "ALTER DATABASE myproject OWNER TO cs166_user;"
+psql -U postgres -d postgres -c "ALTER DATABASE personal_finance_db OWNER TO cs166_user;"
 ```
 
-Load the tables, indexes, and regular sample data:
+In the project folder, configure the credentials for both `psql` and the GUI. These variables apply to the current PowerShell window:
 
 ```powershell
-$env:PGPASSWORD = $env:DB_PASS
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f database.sql
+$env:DB_USER = "cs166_user"
+$env:DB_PASSWORD = "your-local-password"
+$env:PGPASSWORD = $env:DB_PASSWORD
 ```
 
-Run the command from the project folder because the seed script reads data files using paths relative to that folder.
+The GUI connects to `jdbc:postgresql://localhost:5432/personal_finance_db` by default. To use a different JDBC URL, set `DB_URL` before starting it.
 
-There is also a larger dataset for testing the indexes. It adds 100,000 transactions:
+## Build and load the database
+
+From the project folder, load the schema, indexes, and regular sample data:
 
 ```powershell
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/04_bulk_data.sql
+psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d personal_finance_db -f database.sql
 ```
 
-Running this script again replaces the rows in its ID range (`100001` through `200000`) and leaves the regular sample data alone.
+`database.sql` rebuilds the project tables, so it removes existing project data before reloading the sample data. Run it from the project folder because the seed script reads files from `Data`.
 
-To rebuild the database manually, run these from the project folder:
+The optional performance dataset adds 100,000 transactions:
 
 ```powershell
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/99_drop_all.sql
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/01_create_tables.sql
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/02_indexes.sql
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/03_seed_data.sql
+psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d personal_finance_db -f sql\04_bulk_data.sql
 ```
 
-## Running the reports and constraint demo
+Running this script again replaces rows in its own ID range (`100001` through `200000`) and leaves the regular sample data alone.
 
-The report queries can be run with:
+## Run the GUI
+
+With the database loaded and the environment variables set in the same PowerShell window, compile and launch the GUI:
 
 ```powershell
-psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d myproject -f sql/05_report_queries.sql
+mvn compile exec:java "-Dexec.mainClass=Main"
 ```
 
-The script uses user `1` and month `2026-11` by default. Edit the values near the top of the file if you want to run the reports for a different user or month.
+Use the user selector at the top of the window, then navigate using the sidebar. On the Reports page, choose a report and press **Run Report**. The first report also requires a month in `YYYY-MM` format.
 
-To see examples of database constraints rejecting bad data, run:
+To check the database connection without opening the GUI:
 
 ```powershell
-psql -U $env:DB_USER -d myproject -f sql/05_integrity_demo.sql
+mvn -q compile exec:java "-Dexec.mainClass=db.ConnectionTest"
 ```
 
-It is expected to print errors for those test statements. They are in transactions that get rolled back.
+## Run SQL reports and demos
 
-For the index test instructions and a place to record results, see [EXPLAIN ANALYZE Results](docs/explain_analyze_results.md).
+Run the six SQL report queries from the project folder:
+
+```powershell
+psql -v ON_ERROR_STOP=1 -U $env:DB_USER -d personal_finance_db -f sql\05_report_queries.sql
+```
+
+The script defaults to user `1` and month `2026-11`; change the values near the top of the file to run a different user or month. The GUI's Reports page provides the same six reports.
+
+The integrity demo intentionally attempts invalid writes and prints expected constraint errors. Its transactions are rolled back:
+
+```powershell
+psql -U $env:DB_USER -d personal_finance_db -f sql\05_integrity_demo.sql
+```
+
+For index testing instructions and the results template, see [EXPLAIN ANALYZE Results](docs/explain_analyze_results.md).

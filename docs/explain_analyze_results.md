@@ -1,7 +1,7 @@
 
-# Part E: Indexing and Performance Analysis
+These are the two queries used to check the indexes. Load the sample data and run `sql/04_bulk_data.sql` first, then run `ANALYZE Transactions;`.
 
-## Experimental Setup
+The results below are from one local run on PostgreSQL 19 with 100,575 transactions (575 sample rows and 100,000 bulk rows). Timings and buffer counts are machine- and cache-dependent; use them as an example, not as guaranteed performance.
 
 The original dataset contained 575 transactions. Using
 `sql/04_bulk_data.sql`, we generated 100,000 additional
@@ -38,7 +38,11 @@ and ordering by date and transaction ID.
 
 ### Before Indexing
 
-![Query 1 before indexing](screenshots/Q1_before.webp)
+- Execution time: 8.794 ms
+- Planning time: 19.766 ms
+- Scan type and plan: `HashAggregate` over a `Bitmap Heap Scan`; the bitmap used the existing `idx_transactions_category_date` index.
+- Estimated rows compared with actual rows: 24,144 estimated; 24,283 actual.
+- Buffers: 365 shared hits; no shared reads. The bitmap index scan reported 15 index searches.
 
 - Execution time: 4.958 ms
 - Planning time: 0.918 ms
@@ -48,9 +52,13 @@ and ordering by date and transaction ID.
 - Sorting: Top-N heapsort
 - Shared buffer hits: 811
 
-### After Indexing
+- Execution time: 10.454 ms
+- Planning time: 6.705 ms
+- Scan type and plan: `HashAggregate` over a `Bitmap Heap Scan` using `idx_transactions_date`.
+- Estimated rows compared with actual rows: 24,198 estimated; 24,283 actual.
+- Buffers: 269 shared hits and 22 shared reads.
 
-![Query 1 after indexing](screenshots/Q1_after.webp)
+What changed: PostgreSQL used the existing category/date index before the date-only index was added, then switched to the date index. Execution was slower in this run, so the date-only index did not improve this query on this dataset. Cache state and the existing composite index affect this comparison.
 
 - Execution time: 0.035 ms
 - Planning time: 0.105 ms
@@ -152,22 +160,21 @@ single-column indexes. However, existing indexes should
 not be removed without evaluating their usefulness for
 other queries.
 
-PostgreSQL may still choose a sequential scan when a
-table is small or a query matches a large proportion
-of its records.
+- Execution time: 7.629 ms
+- Planning time: 7.099 ms
+- Scan type and plan: `GroupAggregate` over a `Bitmap Heap Scan` using `idx_transactions_date`; the scan filtered out 25,116 rows.
+- Estimated rows compared with actual rows: 1,932 estimated; 1,933 actual after filtering.
+- Buffers: 291 shared hits and 3 shared reads.
 
 ## Experimental Limitations
 
-The reported execution times are individual benchmark
-measurements rather than averages across multiple trials.
-Performance may vary depending on caching, dataset size,
-data distribution, and database workload.
+- Execution time: 1.961 ms
+- Planning time: 6.715 ms
+- Scan type and plan: `GroupAggregate` over a `Bitmap Heap Scan` using `idx_transactions_category_date`.
+- Estimated rows compared with actual rows: 1,933 estimated and actual.
+- Buffers: 269 shared hits and 4 shared reads.
 
-The baseline measurements were taken with relevant
-existing secondary indexes removed. The final measurements
-demonstrate the performance of the new composite indexes.
-Intermediate measurements were excluded because the
-restoration of the original indexes was not verified.
+What changed: The composite index applied both filter conditions in the index scan, avoiding the large date-only result set and subsequent category filter. Execution time was about 74% lower in this run.
 
 ## Conclusion
 
